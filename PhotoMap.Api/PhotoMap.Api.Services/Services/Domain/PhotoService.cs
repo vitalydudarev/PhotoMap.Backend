@@ -16,16 +16,18 @@ namespace PhotoMap.Api.Services.Services.Domain
         private readonly PhotoCategorizationSignal _categorizationSignal;
         private readonly PhotoDuplicatesSignal _duplicatesSignal;
         private readonly GeocodingSignal _geocodingSignal;
+        private readonly AlbumsSignal _albumsSignal;
 
         public PhotoService(IPhotoRepository photoRepository, PhotoYearsCache yearsCache,
             PhotoCategorizationSignal categorizationSignal, PhotoDuplicatesSignal duplicatesSignal,
-            GeocodingSignal geocodingSignal)
+            GeocodingSignal geocodingSignal, AlbumsSignal albumsSignal)
         {
             _photoRepository = photoRepository;
             _yearsCache = yearsCache;
             _categorizationSignal = categorizationSignal;
             _duplicatesSignal = duplicatesSignal;
             _geocodingSignal = geocodingSignal;
+            _albumsSignal = albumsSignal;
         }
 
         public async Task AddRangeAsync(IReadOnlyCollection<Photo> photos,
@@ -48,6 +50,9 @@ namespace PhotoMap.Api.Services.Services.Domain
             {
                 _geocodingSignal.Notify();
             }
+
+            // and in no album, until the albums are generated again
+            _albumsSignal.Notify();
         }
 
         public Task<Photo?> GetAsync(long id)
@@ -189,6 +194,8 @@ namespace PhotoMap.Api.Services.Services.Domain
                 _yearsCache.Invalidate(userId);
                 // a photo left alone in its group of copies is no longer a duplicate
                 _duplicatesSignal.Notify();
+                // and an album of a trip it was in may no longer be one
+                _albumsSignal.Notify();
             }
         }
 
@@ -201,6 +208,8 @@ namespace PhotoMap.Api.Services.Services.Domain
             if (updated)
             {
                 _duplicatesSignal.Notify();
+                // a deleted photo is in no album, and a restored one may be in one again
+                _albumsSignal.Notify();
             }
 
             return updated;

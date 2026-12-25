@@ -250,7 +250,7 @@ public class PhotoServiceTests
     private PhotoService CreateService()
     {
         return new PhotoService(_photoRepository.Object, _yearsCache, _categorizationSignal, _duplicatesSignal,
-            _geocodingSignal);
+            _geocodingSignal, new AlbumsSignal());
     }
 
     private static Photo CreatePhoto(DateTimeOffset dateTimeTaken)

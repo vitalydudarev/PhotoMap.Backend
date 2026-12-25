@@ -22,13 +22,16 @@ namespace PhotoMap.Api.Services
 
         private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
 
+        private readonly AlbumsSignal _albumsSignal;
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ILogger<PhotoLocationsBackfillBackgroundService> _logger;
 
         public PhotoLocationsBackfillBackgroundService(
+            AlbumsSignal albumsSignal,
             IServiceScopeFactory serviceScopeFactory,
             ILogger<PhotoLocationsBackfillBackgroundService> logger)
         {
+            _albumsSignal = albumsSignal;
             _serviceScopeFactory = serviceScopeFactory;
             _logger = logger;
         }
@@ -102,6 +105,12 @@ namespace PhotoMap.Api.Services
 
             _logger.LogInformation("Saved the locations of {PhotoCount} photos, the backfill will not run again",
                 total);
+
+            // the albums are told from the cities the photos were taken in
+            if (total > 0)
+            {
+                _albumsSignal.Notify();
+            }
         }
     }
 }

@@ -103,6 +103,8 @@ namespace PhotoMap.Api
             services.AddScoped<FailedPreviewsDownloader>();
             services.AddScoped<VideoExifBackfiller>();
             services.AddScoped<IVideoService, VideoService>();
+            services.AddScoped<IAlbumService, AlbumService>();
+            services.AddSingleton<AlbumsSignal>();
             services.AddSingleton<VideoDuplicatesSignal>();
             services.AddScoped<VideoDuplicatesService>();
             services.AddSingleton<PhotoDuplicatesSignal>();
@@ -147,6 +149,7 @@ namespace PhotoMap.Api
             services.AddHostedService<VideoExifBackgroundService>();
             services.AddHostedService<DuplicateGroupsBackgroundService<VideoDuplicatesSignal, VideoDuplicatesService>>();
             services.AddHostedService<DuplicateGroupsBackgroundService<PhotoDuplicatesSignal, PhotoDuplicatesService>>();
+            services.AddHostedService<AlbumsBackgroundService>();
             // registered after the image processing services: hosted services stop in reverse order, so processing
             // runs are cancelled (and record their Stopped status) while the rest of the application is still running
             services.AddHostedService(provider => provider.GetRequiredService<BackgroundTaskManager>());

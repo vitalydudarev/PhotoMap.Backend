@@ -21,17 +21,20 @@ namespace PhotoMap.Api.Services
         private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
 
         private readonly GeocodingSignal _signal;
+        private readonly AlbumsSignal _albumsSignal;
         private readonly IGeocoder _geocoder;
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ILogger<GeocodingBackgroundService> _logger;
 
         public GeocodingBackgroundService(
             GeocodingSignal signal,
+            AlbumsSignal albumsSignal,
             IGeocoder geocoder,
             IServiceScopeFactory serviceScopeFactory,
             ILogger<GeocodingBackgroundService> logger)
         {
             _signal = signal;
+            _albumsSignal = albumsSignal;
             _geocoder = geocoder;
             _serviceScopeFactory = serviceScopeFactory;
             _logger = logger;
@@ -54,8 +57,14 @@ namespace PhotoMap.Api.Services
                 {
                     try
                     {
-                        await GeocodePhotosAsync(stoppingToken);
-                        await GeocodeVideosAsync(stoppingToken);
+                        var geocoded = await GeocodePhotosAsync(stoppingToken);
+                        geocoded += await GeocodeVideosAsync(stoppingToken);
+
+                        // the albums are told from the cities the photos and videos were taken in
+                        if (geocoded > 0)
+                        {
+                            _albumsSignal.Notify();
+                        }
                     }
                     catch (GeocodingUnavailableException e)
                     {
@@ -88,7 +97,8 @@ namespace PhotoMap.Api.Services
         /// Goes through the photos not geocoded yet once, by their ID, so that the ones failing are not tried over and
         /// over within a round.
         /// </summary>
-        private async Task GeocodePhotosAsync(CancellationToken stoppingToken)
+        /// <returns>How many photos were geocoded.</returns>
+        private async Task<int> GeocodePhotosAsync(CancellationToken stoppingToken)
         {
             var geocoded = 0;
             var failed = 0;
@@ -119,12 +129,15 @@ namespace PhotoMap.Api.Services
                     _logger.LogInformation("Geocoded {PhotoCount} photos, {FailedCount} failed", geocoded, failed);
                 }
             }
+
+            return geocoded;
         }
 
         /// <summary>
         /// Goes through the videos not geocoded yet once, by their ID, as <see cref="GeocodePhotosAsync"/> does.
         /// </summary>
-        private async Task GeocodeVideosAsync(CancellationToken stoppingToken)
+        /// <returns>How many videos were geocoded.</returns>
+        private async Task<int> GeocodeVideosAsync(CancellationToken stoppingToken)
         {
             var geocoded = 0;
             var failed = 0;
@@ -155,6 +168,8 @@ namespace PhotoMap.Api.Services
                     _logger.LogInformation("Geocoded {VideoCount} videos, {FailedCount} failed", geocoded, failed);
                 }
             }
+
+            return geocoded;
         }
     }
 }

@@ -13,6 +13,7 @@ public class VideoService : IVideoService
     private readonly PhotoMapContext _context;
     private readonly VideoDuplicatesSignal _duplicatesSignal;
     private readonly GeocodingSignal _geocodingSignal;
+    private readonly AlbumsSignal _albumsSignal;
     private readonly IPhotoRepository _photoRepository;
 
     /// <summary>
@@ -21,11 +22,12 @@ public class VideoService : IVideoService
     private const int TaggedToSuggestBy = 500;
 
     public VideoService(PhotoMapContext context, VideoDuplicatesSignal duplicatesSignal,
-        GeocodingSignal geocodingSignal, IPhotoRepository photoRepository)
+        GeocodingSignal geocodingSignal, AlbumsSignal albumsSignal, IPhotoRepository photoRepository)
     {
         _context = context;
         _duplicatesSignal = duplicatesSignal;
         _geocodingSignal = geocodingSignal;
+        _albumsSignal = albumsSignal;
         _photoRepository = photoRepository;
     }
 
@@ -96,6 +98,9 @@ public class VideoService : IVideoService
         {
             _geocodingSignal.Notify();
         }
+
+        // and in no album, until the albums are generated again
+        _albumsSignal.Notify();
     }
 
     public async Task<Video?> GetAsync(long id)
@@ -485,6 +490,8 @@ public class VideoService : IVideoService
         if (entities.Any(a => moved.Contains(a.Id) && a.Latitude != null && a.Longitude != null))
         {
             _geocodingSignal.Notify();
+            // their locations are gone until then, so no album can be told from them either
+            _albumsSignal.Notify();
         }
     }
 
@@ -501,6 +508,8 @@ public class VideoService : IVideoService
 
         // a video left alone in its group of duplicates is no longer a duplicate
         _duplicatesSignal.Notify();
+        // and an album of a trip it was in may no longer be one
+        _albumsSignal.Notify();
 
         return previewPaths;
     }

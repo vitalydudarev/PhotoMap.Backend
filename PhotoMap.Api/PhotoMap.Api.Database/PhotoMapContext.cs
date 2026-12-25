@@ -32,6 +32,9 @@ namespace PhotoMap.Api.Database
         public DbSet<PhotoLocationEntity> PhotoLocations { get; set; } = null!;
         public DbSet<VideoLocationEntity> VideoLocations { get; set; } = null!;
         public DbSet<VideoTagEntity> VideoTags { get; set; } = null!;
+        public DbSet<AlbumEntity> Albums { get; set; } = null!;
+        public DbSet<AlbumPhotoEntity> AlbumPhotos { get; set; } = null!;
+        public DbSet<AlbumVideoEntity> AlbumVideos { get; set; } = null!;
 
         public PhotoMapContext(IConfiguration? configuration, DbContextOptions<PhotoMapContext> options)
             : base(options)
@@ -60,6 +63,9 @@ namespace PhotoMap.Api.Database
             modelBuilder.ApplyConfiguration(new PhotoLocationEntityConfiguration());
             modelBuilder.ApplyConfiguration(new VideoLocationEntityConfiguration());
             modelBuilder.ApplyConfiguration(new VideoTagEntityConfiguration());
+            modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
+            modelBuilder.ApplyConfiguration(new AlbumPhotoEntityConfiguration());
+            modelBuilder.ApplyConfiguration(new AlbumVideoEntityConfiguration());
         }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
