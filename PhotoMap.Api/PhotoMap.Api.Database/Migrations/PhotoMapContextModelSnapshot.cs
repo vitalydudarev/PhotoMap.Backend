@@ -74,6 +74,56 @@ namespace PhotoMap.Api.Database.Migrations
                     b.ToTable("albums", (string)null);
                 });
 
+            modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumGroupAlbumEntity", b =>
+                {
+                    b.Property<long>("AlbumGroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("album_group_id");
+
+                    b.Property<long>("AlbumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("album_id");
+
+                    b.HasKey("AlbumGroupId", "AlbumId")
+                        .HasName("pk_album_group_albums");
+
+                    b.HasIndex("AlbumId")
+                        .HasDatabaseName("ix_album_group_albums_album_id");
+
+                    b.ToTable("album_group_albums", (string)null);
+                });
+
+            modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumGroupEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_on");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_album_groups");
+
+                    b.HasIndex("UserId", "CreatedOn")
+                        .HasDatabaseName("ix_album_groups_user_id_created_on");
+
+                    b.ToTable("album_groups", (string)null);
+                });
+
             modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumPhotoEntity", b =>
                 {
                     b.Property<long>("AlbumId")
@@ -977,6 +1027,39 @@ namespace PhotoMap.Api.Database.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumGroupAlbumEntity", b =>
+                {
+                    b.HasOne("PhotoMap.Api.Database.Entities.AlbumGroupEntity", "AlbumGroup")
+                        .WithMany("Albums")
+                        .HasForeignKey("AlbumGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_album_group_albums_album_groups_album_group_id");
+
+                    b.HasOne("PhotoMap.Api.Database.Entities.AlbumEntity", "Album")
+                        .WithMany("GroupAlbums")
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_album_group_albums_albums_album_id");
+
+                    b.Navigation("Album");
+
+                    b.Navigation("AlbumGroup");
+                });
+
+            modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumGroupEntity", b =>
+                {
+                    b.HasOne("PhotoMap.Api.Database.Entities.UserEntity", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_album_groups_users_user_id");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumPhotoEntity", b =>
                 {
                     b.HasOne("PhotoMap.Api.Database.Entities.AlbumEntity", "Album")
@@ -1297,9 +1380,16 @@ namespace PhotoMap.Api.Database.Migrations
 
             modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumEntity", b =>
                 {
+                    b.Navigation("GroupAlbums");
+
                     b.Navigation("Photos");
 
                     b.Navigation("Videos");
+                });
+
+            modelBuilder.Entity("PhotoMap.Api.Database.Entities.AlbumGroupEntity", b =>
+                {
+                    b.Navigation("Albums");
                 });
 
             modelBuilder.Entity("PhotoMap.Api.Database.Entities.LocationEntity", b =>

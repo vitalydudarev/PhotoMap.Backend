@@ -29,4 +29,5 @@ public class AlbumEntity
 
     public List<AlbumPhotoEntity> Photos { get; set; } = [];
     public List<AlbumVideoEntity> Videos { get; set; } = [];
+    public List<AlbumGroupAlbumEntity> GroupAlbums { get; set; } = [];
 }

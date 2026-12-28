@@ -101,10 +101,23 @@ namespace PhotoMap.Api.Services.Services.Domain
                 return await GetByUserIdAsync(userId);
             }
 
+            // the album groups the generated albums are in, kept aside: the albums are replaced below and take
+            // new IDs, so their groups are put on the albums they are generated again as, when they are
+            var generatedIds = generatedAlbums.Select(a => a.Id).ToHashSet();
+            var memberships = generatedIds.Count == 0
+                ? new List<AlbumGroupAlbumEntity>()
+                : await _context.AlbumGroupAlbums
+                    .AsNoTracking()
+                    .Where(a => generatedIds.Contains(a.AlbumId))
+                    .Select(a => new AlbumGroupAlbumEntity {AlbumGroupId = a.AlbumGroupId, AlbumId = a.AlbumId})
+                    .ToListAsync();
+            var generatedIndexBySavedId = GeneratedIndexesBySaved(generated, generatedAlbums);
+
             // the generated albums are replaced wholesale; the albums made by the user are kept
             _context.Albums.RemoveRange(generatedAlbums);
 
             var now = DateTimeOffset.UtcNow;
+            var entities = new List<AlbumEntity>();
 
             foreach (var album in generated)
             {
@@ -135,9 +148,35 @@ namespace PhotoMap.Api.Services.Services.Domain
                 }
 
                 _context.Albums.Add(entity);
+                entities.Add(entity);
             }
 
             await _context.SaveChangesAsync();
+
+            // the albums generated again are put back in the groups the albums they replace were in; an album
+            // that is generated differently now is in no group, as it is a different album than the one grouped
+            var relinked = false;
+
+            foreach (var membership in memberships)
+            {
+                if (!generatedIndexBySavedId.TryGetValue(membership.AlbumId, out var generatedIndex) ||
+                    generatedIndex >= entities.Count)
+                {
+                    continue;
+                }
+
+                _context.AlbumGroupAlbums.Add(new AlbumGroupAlbumEntity
+                {
+                    AlbumGroupId = membership.AlbumGroupId,
+                    AlbumId = entities[generatedIndex].Id,
+                });
+                relinked = true;
+            }
+
+            if (relinked)
+            {
+                await _context.SaveChangesAsync();
+            }
 
             return await GetByUserIdAsync(userId);
         }
@@ -158,6 +197,50 @@ namespace PhotoMap.Api.Services.Services.Domain
             }
 
             return count;
+        }
+
+        /// <summary>
+        /// For every album saved that is generated again exactly as it was — same name, dates, cover and items in
+        /// order, as <see cref="IsSame"/> tells — which of the generated albums it is, by its index there.
+        /// </summary>
+        private static Dictionary<long, int> GeneratedIndexesBySaved(IReadOnlyList<GeneratedAlbum> generated,
+            IReadOnlyList<AlbumEntity> saved)
+        {
+            var unmatched = saved.ToList();
+            var bySavedId = new Dictionary<long, int>();
+
+            for (var index = 0; index < generated.Count; index++)
+            {
+                var album = generated[index];
+                var key = AlbumKey(album.Name, album.StartsOn, album.EndsOn,
+                    album.Items[0].IsVideo ? (long?)null : album.Items[0].Id,
+                    album.Items[0].IsVideo ? album.Items[0].Id : (long?)null,
+                    album.Items.Where(b => !b.IsVideo).Select(b => b.Id),
+                    album.Items.Where(b => b.IsVideo).Select(b => b.Id));
+                var match = unmatched.FirstOrDefault(a => AlbumKey(a) == key);
+
+                if (match != null)
+                {
+                    bySavedId[match.Id] = index;
+                    unmatched.Remove(match);
+                }
+            }
+
+            return bySavedId;
+        }
+
+        private static string AlbumKey(AlbumEntity album)
+        {
+            return AlbumKey(album.Name, album.StartsOn, album.EndsOn, album.CoverPhotoId, album.CoverVideoId,
+                album.Photos.OrderBy(b => b.Position).Select(b => b.PhotoId),
+                album.Videos.OrderBy(b => b.Position).Select(b => b.VideoId));
+        }
+
+        private static string AlbumKey(string name, DateTimeOffset startsOn, DateTimeOffset endsOn,
+            long? coverPhotoId, long? coverVideoId, IEnumerable<long> photoIds, IEnumerable<long> videoIds)
+        {
+            return string.Join("|", name, startsOn.UtcTicks, endsOn.UtcTicks, coverPhotoId, coverVideoId,
+                string.Join(",", photoIds), string.Join(",", videoIds));
         }
 
         /// <summary>

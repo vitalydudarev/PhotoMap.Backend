@@ -104,6 +104,7 @@ namespace PhotoMap.Api
             services.AddScoped<VideoExifBackfiller>();
             services.AddScoped<IVideoService, VideoService>();
             services.AddScoped<IAlbumService, AlbumService>();
+            services.AddScoped<IAlbumGroupService, AlbumGroupService>();
             services.AddSingleton<AlbumsSignal>();
             services.AddSingleton<VideoDuplicatesSignal>();
             services.AddScoped<VideoDuplicatesService>();
