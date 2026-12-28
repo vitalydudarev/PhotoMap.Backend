@@ -28,14 +28,14 @@ public class Album
     public long? CoverVideoId { get; set; }
 
     /// <summary>
-    /// The IDs of the photos of the album, by the dates they were taken.
+    /// How many photos the album holds.
     /// </summary>
-    public IReadOnlyList<long> PhotoIds { get; set; } = [];
+    public int PhotoCount { get; set; }
 
     /// <summary>
-    /// The IDs of the videos of the album, by the dates they were taken.
+    /// How many videos the album holds.
     /// </summary>
-    public IReadOnlyList<long> VideoIds { get; set; } = [];
+    public int VideoCount { get; set; }
 }
 
 /// <summary>
